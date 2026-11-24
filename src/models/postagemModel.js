@@ -1,45 +1,42 @@
-const postagens = [];
-let proximoId = 1;
+import { ObjectId } from 'mongodb';
+import { obterBanco } from '../config/database.js';
 
-export function listar() {
-  return postagens;
+function colecao() {
+  return obterBanco().collection('postagens');
 }
 
-export function buscarPorTexto(texto) {
-  const termo = texto.toLowerCase();
-  return postagens.filter(p =>
-    p.titulo.toLowerCase().includes(termo) ||
-    p.conteudo.toLowerCase().includes(termo)
-  );
+function escaparRegex(texto) {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function buscarPorId(id) {
-  return postagens.find(p => p.id === id);
+export async function listar() {
+  return colecao().find().toArray();
 }
 
-export function criar({ titulo, conteudo, categoria, autorId }) {
-  const novaPostagem = {
-    id: proximoId++,
-    titulo,
-    conteudo,
-    categoria,
-    autorId,
-    dataPublicacao: new Date()
-  };
-  postagens.push(novaPostagem);
-  return novaPostagem;
+export async function buscarPorTexto(texto) {
+  const regex = new RegExp(escaparRegex(texto), 'i');
+  return colecao().find({ $or: [{ titulo: regex }, { conteudo: regex }] }).toArray();
 }
 
-export function atualizar(id, campos) {
-  const postagem = buscarPorId(id);
-  if (!postagem) return null;
-  Object.assign(postagem, campos);
-  return postagem;
+export async function buscarPorId(id) {
+  if (!ObjectId.isValid(id)) return null;
+  return colecao().findOne({ _id: new ObjectId(id) });
 }
 
-export function remover(id) {
-  const index = postagens.findIndex(p => p.id === id);
-  if (index === -1) return false;
-  postagens.splice(index, 1);
-  return true;
+export async function criar({ titulo, conteudo, categoria, autorId }) {
+  const novaPostagem = { titulo, conteudo, categoria, autorId, dataPublicacao: new Date() };
+  const resultado = await colecao().insertOne(novaPostagem);
+  return { _id: resultado.insertedId, ...novaPostagem };
+}
+
+export async function atualizar(id, campos) {
+  if (!ObjectId.isValid(id)) return false;
+  const resultado = await colecao().updateOne({ _id: new ObjectId(id) }, { $set: campos });
+  return resultado.matchedCount > 0;
+}
+
+export async function remover(id) {
+  if (!ObjectId.isValid(id)) return false;
+  const resultado = await colecao().deleteOne({ _id: new ObjectId(id) });
+  return resultado.deletedCount > 0;
 }

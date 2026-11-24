@@ -1,29 +1,26 @@
-const comentarios = [];
-let proximoId = 1;
+import { ObjectId } from 'mongodb';
+import { obterBanco } from '../config/database.js';
 
-export function listar() {
-  return comentarios;
+function colecao() {
+  return obterBanco().collection('comentarios');
 }
 
-export function listarPorPostagem(postagemId) {
-  return comentarios.filter(c => c.postagemId === postagemId);
+export async function listar() {
+  return colecao().find().toArray();
 }
 
-export function criar({ postagemId, autor, texto }) {
-  const novoComentario = {
-    id: proximoId++,
-    postagemId,
-    autor,
-    texto,
-    dataCriacao: new Date()
-  };
-  comentarios.push(novoComentario);
-  return novoComentario;
+export async function listarPorPostagem(postagemId) {
+  return colecao().find({ postagemId }).toArray();
 }
 
-export function remover(id) {
-  const index = comentarios.findIndex(c => c.id === id);
-  if (index === -1) return false;
-  comentarios.splice(index, 1);
-  return true;
+export async function criar({ postagemId, autor, texto }) {
+  const novoComentario = { postagemId, autor, texto, dataCriacao: new Date() };
+  const resultado = await colecao().insertOne(novoComentario);
+  return { _id: resultado.insertedId, ...novoComentario };
+}
+
+export async function remover(id) {
+  if (!ObjectId.isValid(id)) return false;
+  const resultado = await colecao().deleteOne({ _id: new ObjectId(id) });
+  return resultado.deletedCount > 0;
 }

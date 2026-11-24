@@ -1,21 +1,25 @@
-import express from 'express';
-import postagensRoutes from './routes/postagens.js';
-import autoresRoutes from './routes/autores.js';
-import comentariosRoutes from './routes/comentarios.js';
-import { tratarErros } from './middlewares/tratarErros.js';
+import 'dotenv/config';
+import app from './app.js';
+import { conectar, desconectar } from './config/database.js';
 
-process.loadEnvFile();
-const app = express();
 const port = process.env.PORT || 3000;
 
-app.use(express.json());
+try {
+  await conectar();
+  console.log('Conectado ao MongoDB');
+} catch (error) {
+  console.error('Não foi possível conectar ao MongoDB. Verifique MONGODB_URI, MONGODB_DB_NAME e se o servidor está em execução.');
+  console.error(error.message);
+  process.exit(1);
+}
 
-app.use('/postagens', postagensRoutes);
-app.use('/autores', autoresRoutes);
-app.use('/comentarios', comentariosRoutes);
+const servidor = app.listen(port, () => console.log(`API em http://localhost:${port}`));
 
-app.use(tratarErros);
+async function encerrar() {
+  servidor.close();
+  await desconectar();
+  process.exit(0);
+}
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
-});
+process.on('SIGINT', encerrar);
+process.on('SIGTERM', encerrar);

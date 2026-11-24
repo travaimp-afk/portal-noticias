@@ -2,25 +2,48 @@ import * as comentarioModel from '../models/comentarioModel.js';
 import * as postagemModel from '../models/postagemModel.js';
 import { AppError } from '../errors/AppError.js';
 
-export function listar({ postagemId } = {}) {
-  if (postagemId) return comentarioModel.listarPorPostagem(Number(postagemId));
-  return comentarioModel.listar();
+function paraFormatoDaApi(documento) {
+  return {
+    id: documento._id.toHexString(),
+    postagemId: documento.postagemId,
+    autor: documento.autor,
+    texto: documento.texto,
+    dataCriacao: documento.dataCriacao,
+  };
 }
 
-export function criar({ postagemId, autor, texto }) {
+export async function listar({ postagemId } = {}) {
+  let documentos = await comentarioModel.buscarTodas();
+
+  // filtro por postagem feito aqui no service, para o model ter só as 5 funções básicas
+  if (postagemId) {
+    documentos = documentos.filter(c => c.postagemId === String(postagemId));
+  }
+
+  return documentos.map(paraFormatoDaApi);
+}
+
+export async function criar({ postagemId, autor, texto }) {
   if (!postagemId || !autor || !texto) {
     throw new AppError(400, 'postagemId, autor e texto sao necessarios');
   }
 
-  if (!postagemModel.buscarPorId(Number(postagemId))) {
+  if (!(await postagemModel.buscarPorId(String(postagemId)))) {
     throw new AppError(404, 'postagem nao encontrada');
   }
 
-  return comentarioModel.criar({ postagemId: Number(postagemId), autor, texto });
+  const novoComentario = {
+    postagemId: String(postagemId),
+    autor,
+    texto,
+    dataCriacao: new Date(),
+  };
+  const insertedId = await comentarioModel.inserir(novoComentario);
+  return paraFormatoDaApi({ _id: insertedId, ...novoComentario });
 }
 
-export function remover(id) {
-  if (!comentarioModel.remover(Number(id))) {
+export async function remover(id) {
+  if (!(await comentarioModel.remover(id))) {
     throw new AppError(404, 'comentario nao encontrado');
   }
 }

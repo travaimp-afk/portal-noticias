@@ -1,30 +1,32 @@
-const autores = [];
-let proximoId = 1;
+import { ObjectId } from 'mongodb';
+import { obterBanco } from '../config/database.js';
 
-export function listar() {
-  return autores;
+function colecao() {
+  return obterBanco().collection('autores');
 }
 
-export function buscarPorId(id) {
-  return autores.find(a => a.id === id);
+export async function buscarTodas() {
+  return colecao().find().toArray();
 }
 
-export function criar({ nome, email }) {
-  const novoAutor = { id: proximoId++, nome, email };
-  autores.push(novoAutor);
-  return novoAutor;
+export async function buscarPorId(id) {
+  if (!ObjectId.isValid(id)) return null;
+  return colecao().findOne({ _id: new ObjectId(id) });
 }
 
-export function atualizar(id, campos) {
-  const autor = buscarPorId(id);
-  if (!autor) return null;
-  Object.assign(autor, campos);
-  return autor;
+export async function inserir(autor) {
+  const resultado = await colecao().insertOne(autor);
+  return resultado.insertedId;
 }
 
-export function remover(id) {
-  const index = autores.findIndex(a => a.id === id);
-  if (index === -1) return false;
-  autores.splice(index, 1);
-  return true;
+export async function atualizar(id, campos) {
+  if (!ObjectId.isValid(id)) return false;
+  const resultado = await colecao().updateOne({ _id: new ObjectId(id) }, { $set: campos });
+  return resultado.matchedCount > 0;
+}
+
+export async function remover(id) {
+  if (!ObjectId.isValid(id)) return false;
+  const resultado = await colecao().deleteOne({ _id: new ObjectId(id) });
+  return resultado.deletedCount > 0;
 }
