@@ -9,7 +9,11 @@ export async function obter(req, res) {
 }
 
 export async function criar(req, res) {
-  res.status(201).json(await autorService.criar(req.body ?? {}));
+  try{
+    res.status(201).json(await autorService.criar(req.body ?? {}));
+  } catch (erro) {
+    return erro
+  }
 }
 
 export async function atualizar(req, res) {
