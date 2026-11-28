@@ -5,17 +5,8 @@ function colecao() {
   return obterBanco().collection('postagens');
 }
 
-function escaparRegex(texto) {
-  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-export async function listar() {
+export async function buscarTodas() {
   return colecao().find().toArray();
-}
-
-export async function buscarPorTexto(texto) {
-  const regex = new RegExp(escaparRegex(texto), 'i');
-  return colecao().find({ $or: [{ titulo: regex }, { conteudo: regex }] }).toArray();
 }
 
 export async function buscarPorId(id) {
@@ -23,10 +14,9 @@ export async function buscarPorId(id) {
   return colecao().findOne({ _id: new ObjectId(id) });
 }
 
-export async function criar({ titulo, conteudo, categoria, autorId }) {
-  const novaPostagem = { titulo, conteudo, categoria, autorId, dataPublicacao: new Date() };
-  const resultado = await colecao().insertOne(novaPostagem);
-  return { _id: resultado.insertedId, ...novaPostagem };
+export async function inserir(postagem) {
+  const resultado = await colecao().insertOne(postagem);
+  return resultado.insertedId;
 }
 
 export async function atualizar(id, campos) {

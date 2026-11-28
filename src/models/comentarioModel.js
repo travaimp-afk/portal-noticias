@@ -5,18 +5,13 @@ function colecao() {
   return obterBanco().collection('comentarios');
 }
 
-export async function listar() {
+export async function buscarTodas() {
   return colecao().find().toArray();
 }
 
-export async function listarPorPostagem(postagemId) {
-  return colecao().find({ postagemId }).toArray();
-}
-
-export async function criar({ postagemId, autor, texto }) {
-  const novoComentario = { postagemId, autor, texto, dataCriacao: new Date() };
-  const resultado = await colecao().insertOne(novoComentario);
-  return { _id: resultado.insertedId, ...novoComentario };
+export async function inserir(comentario) {
+  const resultado = await colecao().insertOne(comentario);
+  return resultado.insertedId;
 }
 
 export async function remover(id) {
